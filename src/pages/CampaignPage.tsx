@@ -13,6 +13,7 @@ import {
 } from '../components/Icons';
 import { ItineraryModal } from '../components/ItineraryModal';
 import { Layout } from '../components/Layout';
+import { ReviewsSection } from '../components/ReviewsSection';
 import { CAMPAIGNS, CAMPAIGN_BY_SLUG } from '../data/campaigns';
 import { FAQ_ITEMS, PLANNING_STEPS, TRUST_ITEMS } from '../data/shared';
 import type { PackageCard } from '../types/campaign';
@@ -134,6 +135,8 @@ export function CampaignPage() {
           })}
         </div>
       </div>
+
+      <ReviewsSection />
 
       <section id="destinations">
         <div className="wrap">

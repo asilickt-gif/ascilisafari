@@ -11,6 +11,7 @@ import {
   ShieldCheckIcon,
 } from '../components/Icons';
 import { Layout } from '../components/Layout';
+import { ReviewsSection } from '../components/ReviewsSection';
 import { CAMPAIGNS } from '../data/campaigns';
 import { PLANNING_STEPS, TRUST_ITEMS } from '../data/shared';
 import type { HubCategory } from '../types/campaign';
@@ -125,6 +126,8 @@ export function HubPage() {
           })}
         </div>
       </div>
+
+      <ReviewsSection />
 
       <section className="packages" id="packages">
         <div className="wrap">

@@ -1,9 +1,15 @@
-import { useEffect, useState, type ReactNode } from 'react';
-import { Link } from 'react-router-dom';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Link, useLocation } from 'react-router-dom';
 import asiliLogo from '../assets/asili-logo.png';
 import { CAMPAIGNS } from '../data/campaigns';
 import { WHATSAPP_DISPLAY, buildWhatsAppUrl } from '../data/shared';
-import { ArrowRightIcon, CloseIcon, WhatsAppIcon } from './Icons';
+import {
+  ArrowRightIcon,
+  ChevronDownIcon,
+  CloseIcon,
+  StarIcon,
+  WhatsAppIcon,
+} from './Icons';
 
 interface LayoutProps {
   children: ReactNode;
@@ -13,6 +19,10 @@ interface LayoutProps {
 
 export function Layout({ children, isHub = false, campaignLabel }: LayoutProps) {
   const [menuOpen, setMenuOpen] = useState(false);
+  const [dropdownOpen, setDropdownOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
+  const dropdownRef = useRef<HTMLDivElement | null>(null);
+  const location = useLocation();
   const year = new Date().getFullYear();
 
   const whatsappHref = buildWhatsAppUrl(
@@ -30,29 +40,78 @@ export function Layout({ children, isHub = false, campaignLabel }: LayoutProps) 
   );
 
   useEffect(() => {
-    if (!menuOpen) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setMenuOpen(false);
+    setMenuOpen(false);
+    setDropdownOpen(false);
+  }, [location.pathname]);
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 36);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
+  useEffect(() => {
+    const onClickOutside = (e: MouseEvent) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
+        setDropdownOpen(false);
+      }
     };
-    document.body.style.overflow = 'hidden';
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setDropdownOpen(false);
+        setMenuOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', onClickOutside);
     window.addEventListener('keydown', onKeyDown);
     return () => {
-      document.body.style.overflow = '';
+      document.removeEventListener('mousedown', onClickOutside);
       window.removeEventListener('keydown', onKeyDown);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = '';
     };
   }, [menuOpen]);
 
   return (
     <>
-      <div className="topline">
-        <div className="wrap">
-          <span>Local safari team based in Arusha, Tanzania</span>
-          <span>Personal safari planning across Tanzania</span>
+      <div className="topline topline-modern">
+        <div className="wrap topline-inner">
+          <a href="#reviews" className="topline-rating">
+            <span className="topline-stars" aria-hidden="true">
+              {Array.from({ length: 5 }).map((_, i) => (
+                <StarIcon key={i} width={12} height={12} />
+              ))}
+            </span>
+            <span>Guest reviews · Local Arusha safari specialists</span>
+          </a>
+
+          <div className="topline-right">
+            <span>24h tailored proposals</span>
+            <span className="topline-sep" aria-hidden="true">
+              ·
+            </span>
+            <a
+              href={whatsappHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="topline-wa"
+            >
+              <WhatsAppIcon width={13} height={13} />
+              {WHATSAPP_DISPLAY}
+            </a>
+          </div>
         </div>
       </div>
 
-      <header>
-        <div className="wrap nav">
+      <header className={`site-header ${scrolled ? 'site-header--scrolled' : ''}`}>
+        <div className="wrap nav nav-modern">
           <Link className="brand-logo-link" to="/" onClick={() => setMenuOpen(false)}>
             <span className="brand-logo-plate">
               <img
@@ -63,18 +122,106 @@ export function Layout({ children, isHub = false, campaignLabel }: LayoutProps) 
             </span>
           </Link>
 
-          <nav className="navlinks" aria-label="Primary navigation">
-            {!isHub && <Link to="/">All safaris</Link>}
-            <a href="#destinations">Destinations</a>
-            <a href="#packages">Packages</a>
-            <a href="#why-asili">Why ASILI</a>
-            <a className="navbtn" href="#enquiry">
-              Plan your safari
+          <nav className="nav-pill" aria-label="Primary navigation">
+            <div className="nav-dropdown" ref={dropdownRef}>
+              <button
+                type="button"
+                className={`nav-pill-link nav-dropdown-trigger ${dropdownOpen ? 'active' : ''}`}
+                aria-expanded={dropdownOpen}
+                onClick={() => setDropdownOpen((prev) => !prev)}
+              >
+                Experiences
+                <ChevronDownIcon className="nav-chevron" />
+              </button>
+
+              {dropdownOpen && (
+                <div className="nav-dropdown-menu" role="menu">
+                  <div className="nav-dropdown-grid">
+                    <div className="nav-dropdown-col">
+                      <span className="nav-dropdown-title">Wildlife safaris</span>
+                      <Link to="/" role="menuitem" onClick={() => setDropdownOpen(false)}>
+                        All {CAMPAIGNS.length} experiences
+                      </Link>
+                      {wildlifeLinks.map((camp) => (
+                        <Link
+                          key={camp.slug}
+                          to={`/${camp.slug}`}
+                          role="menuitem"
+                          onClick={() => setDropdownOpen(false)}
+                        >
+                          {camp.shortLabel}
+                        </Link>
+                      ))}
+                    </div>
+                    <div className="nav-dropdown-col">
+                      <span className="nav-dropdown-title">Luxury, family &amp; group</span>
+                      {luxuryAndGroupLinks.map((camp) => (
+                        <Link
+                          key={camp.slug}
+                          to={`/${camp.slug}`}
+                          role="menuitem"
+                          onClick={() => setDropdownOpen(false)}
+                        >
+                          {camp.shortLabel}
+                        </Link>
+                      ))}
+                    </div>
+                    <div className="nav-dropdown-col">
+                      <span className="nav-dropdown-title">Mountain &amp; beach</span>
+                      {mountainBeachLinks.map((camp) => (
+                        <Link
+                          key={camp.slug}
+                          to={`/${camp.slug}`}
+                          role="menuitem"
+                          onClick={() => setDropdownOpen(false)}
+                        >
+                          {camp.shortLabel}
+                        </Link>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {!isHub && (
+              <Link className="nav-pill-link" to="/">
+                All safaris
+              </Link>
+            )}
+            <a className="nav-pill-link" href="#destinations">
+              Destinations
+            </a>
+            <a className="nav-pill-link" href="#packages">
+              Packages
+            </a>
+            <a className="nav-pill-link" href="#reviews">
+              Reviews
+            </a>
+            <a className="nav-pill-link" href="#why-asili">
+              Why ASILI
             </a>
           </nav>
 
+          <div className="nav-cta-group">
+            <a
+              className="nav-wa-chip"
+              href={whatsappHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Chat on WhatsApp"
+              title="Chat on WhatsApp"
+            >
+              <WhatsAppIcon width={18} height={18} />
+            </a>
+            <a className="navbtn navbtn-modern" href="#enquiry">
+              Plan your safari
+              <ArrowRightIcon width={14} height={14} />
+            </a>
+          </div>
+
           <div className="nav-mobile-actions">
-            <a className="navbtn" href="#enquiry">
+            <a className="navbtn navbtn-modern" href="#enquiry">
               Plan safari
             </a>
             <button
@@ -100,16 +247,17 @@ export function Layout({ children, isHub = false, campaignLabel }: LayoutProps) 
           >
             <CloseIcon />
           </button>
-          {!isHub && (
-            <Link to="/" onClick={() => setMenuOpen(false)}>
-              All safaris
-            </Link>
-          )}
+          <Link to="/" onClick={() => setMenuOpen(false)}>
+            All {CAMPAIGNS.length} experiences
+          </Link>
           <a href="#destinations" onClick={() => setMenuOpen(false)}>
             Destinations
           </a>
           <a href="#packages" onClick={() => setMenuOpen(false)}>
             Packages
+          </a>
+          <a href="#reviews" onClick={() => setMenuOpen(false)}>
+            Guest reviews
           </a>
           <a href="#why-asili" onClick={() => setMenuOpen(false)}>
             Why ASILI
@@ -121,6 +269,17 @@ export function Layout({ children, isHub = false, campaignLabel }: LayoutProps) 
           >
             Plan your safari
             <ArrowRightIcon />
+          </a>
+          <a
+            className="footer-wa-btn"
+            style={{ justifyContent: 'center', marginTop: 6 }}
+            href={whatsappHref}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={() => setMenuOpen(false)}
+          >
+            <WhatsAppIcon width={18} height={18} />
+            WhatsApp {WHATSAPP_DISPLAY}
           </a>
         </div>
       )}
@@ -195,6 +354,9 @@ export function Layout({ children, isHub = false, campaignLabel }: LayoutProps) 
                 <a href="#packages">Packages &amp; guide prices</a>
               </li>
               <li>
+                <a href="#reviews">Guest reviews</a>
+              </li>
+              <li>
                 <a href="#enquiry">Request a proposal</a>
               </li>
             </ul>
@@ -202,7 +364,9 @@ export function Layout({ children, isHub = false, campaignLabel }: LayoutProps) 
         </div>
 
         <div className="wrap footer-bottom">
-          <span>© {year} ASILI Tanzania Safaris · Arusha, Tanzania · WhatsApp {WHATSAPP_DISPLAY}</span>
+          <span>
+            © {year} ASILI Tanzania Safaris · Arusha, Tanzania · WhatsApp {WHATSAPP_DISPLAY}
+          </span>
           <span>Guide prices shown per person · Final quotes confirmed on enquiry</span>
         </div>
       </footer>
